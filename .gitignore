@@ -1,0 +1,8 @@
+.venv/
+venv/
+.idea/
+__pycache__/
+.env
+chest_xray/
+*.pth
+*.pt
