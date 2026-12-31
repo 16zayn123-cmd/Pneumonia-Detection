@@ -94,6 +94,8 @@ for epoch in range(epochs):
     print(f'Epoch {epoch+1}')
     model.train()
     train_loss,train_acc = 0,0
+    train_correct,train_samples = 0,0
+
     for batch, (X,y) in enumerate(train_dataloader):
         X, y = X.to(device), y.to(device)
 
@@ -106,13 +108,15 @@ for epoch in range(epochs):
         optimizer.step()
 
         y_pred_class = torch.argmax(torch.softmax(y_pred, dim=1),dim=1)
-        train_acc += (y_pred_class == y).sum().item()/len(y_pred)
+        train_correct += (y_pred_class == y).sum().item()
+        train_samples += len(y)
 
     train_loss = train_loss/len(train_dataloader)
-    train_acc = train_acc/len(train_dataloader)
+    train_acc = train_correct/train_samples
 
     model.eval()
     val_loss, val_acc = 0, 0
+    val_correct,val_samples = 0,0
 
     with torch.inference_mode():
         for batch, (X, y) in enumerate(val_dataloader):
@@ -122,13 +126,14 @@ for epoch in range(epochs):
             val_loss += loss_val.item()
 
             val_pred_labels = torch.argmax(y_val_pred, dim=1)
-            val_acc += (val_pred_labels == y).sum().item() / len(y_val_pred)
+            val_correct += (val_pred_labels == y).sum().item()
+            val_samples += len(y)
 
         val_loss = val_loss / len(val_dataloader)
-        val_acc = val_acc / len(val_dataloader)
+        val_acc = val_correct / val_samples
 
-    if epoch % 1 == 0:
-        print(f'Epoch {epoch+1}\n loss {train_loss:.4f} \n acc {train_acc:.2%} \n val_loss {val_loss:.4f} \n val_acc {val_acc:.2%}')
+
+        print(f'Epoch {epoch+1}/{epochs}  loss {val_loss:.4f}  acc {train_acc:.2%}  val_loss {val_loss:.4f}  val_acc {val_acc:.2%} \n')
 
 #testing
 
