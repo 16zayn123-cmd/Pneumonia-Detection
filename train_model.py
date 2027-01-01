@@ -15,7 +15,7 @@ test_path = data_path / 'test'
 val_path = data_path / 'val'
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
-class penumio(Dataset):
+class PNEUMONIA(Dataset):
   def __init__(self,root_dir,transform=None):
       self.root_dir = root_dir
       self.transforms = transform
@@ -50,11 +50,11 @@ transforms.CenterCrop(224),
 transforms.ToTensor(),
 transforms.Normalize(mean=[0.485, 0.456, 0.406],std=[0.229, 0.224, 0.225]),])
 
-train_path=penumio(train_path,transform=name_transform)
-test_path=penumio(test_path,transform=name_transform)
-val_path=penumio(val_path,transform=name_transform)
+train_path=PNEUMONIA(train_path,transform=name_transform)
+test_path=PNEUMONIA(test_path,transform=name_transform)
+val_path=PNEUMONIA(val_path,transform=name_transform)
 
-# dont need to shuffle test and val dataloader
+# don't need to shuffle test and val dataloader
 train_dataloader = DataLoader(train_path,batch_size=32,shuffle=True,num_workers=0)
 test_dataloader = DataLoader(test_path,batch_size=32,shuffle=False,num_workers=0)
 val_dataloader = DataLoader(val_path,batch_size=32,shuffle=False,num_workers=0)
@@ -132,10 +132,37 @@ for epoch in range(epochs):
         val_loss = val_loss / len(val_dataloader)
         val_acc = val_correct / val_samples
 
+    print(
+        f'Epoch {epoch + 1}/{epochs} | '
+        f'Train loss {train_loss:.4f}, accuracy {train_acc:.2%} | '
+        f'Validation loss {val_loss:.4f}, accuracy {val_acc:.2%}'
+    )
 
-        print(f'Epoch {epoch+1}/{epochs}  loss {val_loss:.4f}  acc {train_acc:.2%}  val_loss {val_loss:.4f}  val_acc {val_acc:.2%} \n')
+
+
+model.eval()
+test_loss, test_acc = 0, 0
+test_correct, test_samples = 0, 0
+
+with torch.inference_mode():
+    for batch, (X, y) in enumerate(test_dataloader):
+        X, y = X.to(device), y.to(device)
+        y_test_pred = model(X)
+        loss_test = loss_fn(y_test_pred, y)
+        test_loss += loss_test.item()
+
+        test_pred_labels = torch.argmax(y_test_pred, dim=1)
+        test_correct += (test_pred_labels == y).sum().item()
+        test_samples += len(y)
+
+        test_loss = test_loss / len(test_dataloader)
+        test_acc = test_correct / test_samples
+
+print(f'test_accuracy {test_acc:.2%} | test_loss{test_loss:.4f}')
+
 
 #testing
+torch.save(model.state_dict(),'penumio_weights.pth')
 
 
 
